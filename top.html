@@ -203,6 +203,20 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
 <body>
 <div style="font-family:'M PLUS Rounded 1c',sans-serif;color:#5E3A2C;background:#FFF7F7">
 
+  <!-- クリスマスキャンペーンのお知らせ（12/1〜12/25だけ自動表示。12/26に自動で消えます） -->
+  <a href="#reserve" id="xmasBar" style="display:none;text-align:center;background:#3a0f2a;line-height:0">
+    <img src="xmas-campaign.jpg" alt="クリスマスキャンペーン 12/1予約スタート 12/10〜12/25 150分・180分 施術代10,000円引き" style="width:100%;max-width:560px;height:auto;display:inline-block">
+  </a>
+  <script>
+  (function(){
+    try{
+      var n=Date.now(), on=n>=Date.parse('2026-12-01T00:00:00+09:00') && n<=Date.parse('2026-12-25T23:59:59+09:00');
+      if(/[?&]xmas=1/.test(location.search)) on=true;
+      if(on){ var b=document.getElementById('xmasBar'); if(b) b.style.display='block'; }
+    }catch(e){}
+  })();
+  </script>
+
   <!-- Header -->
   <header>
     <div class="m3-header-inner">

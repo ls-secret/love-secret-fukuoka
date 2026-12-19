@@ -824,7 +824,9 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
     var dayStart = new Date(y, m, d, 0, 0, 0);
     var dayEnd = new Date(y, m, d, 26, 0, 0);
     var blocks = (busyArr || []).filter(function(b){
-      return new Date(b.start) >= dayStart && new Date(b.start) < dayEnd;
+      var bs = new Date(b.start), be = new Date(b.end);
+      if(be <= new Date(y, m, d, 6, 0, 0)) return false; // 前の日の夜から続く分は数えない
+      return bs >= dayStart && bs < dayEnd;
     });
     if(!blocks.length) return null;
     var minStart = null, maxEnd = null;
@@ -885,7 +887,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
         actionHtml = '<a href="' + LINE_URL + '" target="_blank" rel="noopener" class="m3-today-btn m3-today-btn-line">キャンセル待ち</a>';
       } else if(label){
         var oi2 = todayOpenInfo(id);
-        hoursHtml = '<span class="m3-today-hours is-open">本日 ' + label + (oi2.text ? '<br><small style="font-size:12px;font-weight:400">空き ' + oi2.text + '</small>' : '') + '</span>';
+        hoursHtml = '<span class="m3-today-hours is-open">本日 ' + label + ((oi2.text && oi2.booked > 0) ? '<br><small style="font-size:12px;font-weight:400">空き ' + oi2.text + '</small>' : '') + '</span>';
         actionHtml = '<a href="#reserve" class="m3-today-btn m3-today-btn-primary m3-today-pick" data-cast="' + id + '">予約する</a>';
       } else {
         if(!c.shiftCal){

@@ -437,7 +437,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
     const y = dt.getFullYear(), m = dt.getMonth(), d = dt.getDate();
     const dayStart = new Date(y, m, d, 0, 0, 0);
     const dayEnd = new Date(y, m, d, 26, 0, 0);
-    const blocks = shukkinShiftBusy.filter(b => new Date(b.start) >= dayStart && new Date(b.start) < dayEnd);
+    const blocks = shukkinShiftBusy.filter(b => new Date(b.end) > new Date(y, m, d, 6, 0, 0) && new Date(b.start) >= dayStart && new Date(b.start) < dayEnd);
     if(!blocks.length) return null;
     let minStart = null, maxEnd = null;
     blocks.forEach(b => {

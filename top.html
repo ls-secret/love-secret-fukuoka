@@ -782,6 +782,36 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
   var shiftBusyByCast = { yuri: [], natsuki: [], hajime: [], leo: [], ibuki: [] };
   var shiftLoaded = false;
   var shiftError = false;
+  var BOOKING_CALS = {
+    yuri: '5e8b78cada3609c3452a74a9b4e276334346d21c2d342d93db0e401bde8bdb78@group.calendar.google.com',
+    natsuki: 'bd1e689f6b07cb6b7019b9a10f687b06984d8401581627153247ffa0b924097f@group.calendar.google.com',
+    hajime: '02998fae587dd20ba2a9ca5bf75e3ee4896d86e79d7675ef6134fb98b15fc7e3@group.calendar.google.com',
+    ibuki: 'c841ad8d545bbcc397f9d218d18209b578f1e6c8aa6f02eb5bfda3168d76777b@group.calendar.google.com',
+    leo: '7c6a5461a9d3dbbdc978c6637aff21436a27fed03573d9cb281232285811c896@group.calendar.google.com'
+  };
+  var bookingBusyByCast = { yuri: [], natsuki: [], hajime: [], leo: [], ibuki: [] };
+  function slotOverlap(arr, s, e){
+    return (arr || []).some(function(b){ return new Date(b.start) < e && new Date(b.end) > s; });
+  }
+  // today's open hourly slots (on shift, not booked, not already past)
+  function todayOpenInfo(id){
+    var dt = shukkinDateFor(0), y = dt.getFullYear(), m = dt.getMonth(), d = dt.getDate();
+    var now = new Date(), open = [], booked = 0;
+    for(var h = 11; h < 26; h++){
+      var s = new Date(y, m, d, h, 0, 0), e = new Date(y, m, d, h + 1, 0, 0);
+      if(!slotOverlap(shiftBusyByCast[id], s, e)) continue;
+      if(e <= now) continue;
+      if(slotOverlap(bookingBusyByCast[id], s, e)){ booked++; continue; }
+      open.push(h);
+    }
+    var ranges = [];
+    open.forEach(function(h){
+      var last = ranges[ranges.length - 1];
+      if(last && last[1] === h) last[1] = h + 1; else ranges.push([h, h + 1]);
+    });
+    var lab = function(h){ return (h >= 24 ? '翌' : '') + shukkinPad(h % 24) + ':00'; };
+    return { open: open, booked: booked, text: ranges.map(function(r){ return lab(r[0]) + '〜' + lab(r[1]); }).join('、') };
+  }
 
   function shukkinPad(n){ return String(n).padStart(2,'0'); }
   function shukkinDateFor(offset){
@@ -794,7 +824,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
     var dayStart = new Date(y, m, d, 0, 0, 0);
     var dayEnd = new Date(y, m, d, 26, 0, 0);
     var blocks = (busyArr || []).filter(function(b){
-      return new Date(b.start) < dayEnd && new Date(b.end) > dayStart;
+      return new Date(b.start) >= dayStart && new Date(b.start) < dayEnd;
     });
     if(!blocks.length) return null;
     var minStart = null, maxEnd = null;
@@ -804,7 +834,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
       if(maxEnd === null || e > maxEnd) maxEnd = e;
     });
     var fmt = function(x){ return shukkinPad(x.getHours()) + ':' + shukkinPad(x.getMinutes()); };
-    return fmt(minStart) + '〜' + fmt(maxEnd);
+    var endTxt = (maxEnd.getDate() !== d ? '翌' : '') + fmt(maxEnd);
+    return fmt(minStart) + '〜' + endTxt;
   }
 
   async function shukkinFetchBusy(calendarIds, timeMin, timeMax){
@@ -849,8 +880,12 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
       } else if(shiftError){
         hoursHtml = '<span class="m3-today-hours">出勤は公式LINEでご確認ください</span>';
         actionHtml = '<a href="' + LINE_URL + '" target="_blank" rel="noopener" class="m3-today-btn m3-today-btn-line">LINEで問い合わせ</a>';
+      } else if(label && (function(){ var oi = todayOpenInfo(id); return oi.open.length === 0 && oi.booked > 0; })()){
+        hoursHtml = '<span class="m3-today-hours">本日 ' + label + '<br><small style="font-size:12px;font-weight:400">本日は満席です</small></span>';
+        actionHtml = '<a href="' + LINE_URL + '" target="_blank" rel="noopener" class="m3-today-btn m3-today-btn-line">キャンセル待ち</a>';
       } else if(label){
-        hoursHtml = '<span class="m3-today-hours is-open">本日 ' + label + '</span>';
+        var oi2 = todayOpenInfo(id);
+        hoursHtml = '<span class="m3-today-hours is-open">本日 ' + label + (oi2.text ? '<br><small style="font-size:12px;font-weight:400">空き ' + oi2.text + '</small>' : '') + '</span>';
         actionHtml = '<a href="#reserve" class="m3-today-btn m3-today-btn-primary m3-today-pick" data-cast="' + id + '">予約する</a>';
       } else {
         if(!c.shiftCal){
@@ -1072,6 +1107,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
   renderTodayShift();
   (async function loadShukkin(){
     var ids = ['yuri','natsuki','hajime','ibuki','leo'].map(function(id){ return castData[id].shiftCal; }).filter(Boolean);
+    var bookIds = ['yuri','natsuki','hajime','ibuki','leo'].map(function(id){ return BOOKING_CALS[id]; }).filter(Boolean);
+    ids = ids.concat(bookIds);
     var timeMin = shukkinBaseDate.toISOString();
     var lastDay = shukkinDateFor(SHUKKIN_DAYS - 1);
     var timeMax = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate(), 26, 0, 0).toISOString();
@@ -1081,6 +1118,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
         if(!castData[id].shiftCal) return;
         var cal = calendars[castData[id].shiftCal];
         shiftBusyByCast[id] = (cal && cal.busy) || [];
+        var bcal = calendars[BOOKING_CALS[id]];
+        bookingBusyByCast[id] = (bcal && bcal.busy) || [];
       });
     }catch(err){
       // could not reach the calendar: don't pretend everyone is fully booked

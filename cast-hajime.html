@@ -398,7 +398,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
   const GCAL_API_KEY = 'AIzaSyBlPFzRTMWwI7y5__jWUrmzJ47_cKgK-i4';
   const SHIFT_CAL = '70ff70984ff6baa680f5e19dbc9de9fc53e2bbaf5a06ce11c5a904295427af52@group.calendar.google.com';
   const BOOKING_CAL = '02998fae587dd20ba2a9ca5bf75e3ee4896d86e79d7675ef6134fb98b15fc7e3@group.calendar.google.com';
-  const SHUKKIN_SLOTS = [[11,14],[14,17],[17,20],[20,23],[23,26]];
+  const SHUKKIN_SLOTS = [[11,12],[12,13],[13,14],[14,15],[15,16],[16,17],[17,18],[18,19],[19,20],[20,21],[21,22],[22,23],[23,24],[24,25],[25,26]];
   const SHUKKIN_DAYS = 10;
   const SHUKKIN_DOW = ['日','月','火','水','木','金','土'];
 
@@ -437,7 +437,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
     const y = dt.getFullYear(), m = dt.getMonth(), d = dt.getDate();
     const dayStart = new Date(y, m, d, 0, 0, 0);
     const dayEnd = new Date(y, m, d, 26, 0, 0);
-    const blocks = shukkinShiftBusy.filter(b => new Date(b.start) < dayEnd && new Date(b.end) > dayStart);
+    const blocks = shukkinShiftBusy.filter(b => new Date(b.start) >= dayStart && new Date(b.start) < dayEnd);
     if(!blocks.length) return null;
     let minStart = null, maxEnd = null;
     blocks.forEach(b => {
@@ -446,7 +446,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
       if(maxEnd === null || e > maxEnd) maxEnd = e;
     });
     const fmt = (dt2) => shukkinPad(dt2.getHours()) + ':' + shukkinPad(dt2.getMinutes());
-    return fmt(minStart) + '〜' + fmt(maxEnd);
+    return fmt(minStart) + '〜' + (maxEnd.getDate() !== d ? '翌' : '') + fmt(maxEnd);
   }
 
   function shukkinRenderSlotsFor(dt){
@@ -459,6 +459,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,250,250,.95);border-
       const isBooked = shukkinOverlaps(shukkinBookingBusy, slotStart, slotEnd);
       const open = onShift && !isBooked;
       if(open) anyOpen = true;
+      if(!onShift) return '';
       return `<span class="cp-slot-pill ${open ? 'slot-open' : 'slot-closed'}">${shukkinSlotLabel(sh)}-${shukkinSlotLabel(eh)} ${open ? '○' : '×'}</span>`;
     }).join('');
     return anyOpen ? pills : '<span class="cp-slot-full">この日は満予約</span>';
